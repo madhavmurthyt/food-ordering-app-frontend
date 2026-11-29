@@ -125,6 +125,14 @@ var Config = {
             {
                 "name": "Admin Import Restaurants",
                 "uri": "/api/admin/restaurants/import"
+            },
+            {
+                "name": "Owner Edit Restaurant",
+                "uri": "/api/restaurant/{uuid}"
+            },
+            {
+                "name": "Owner Restaurant Orders",
+                "uri": "/api/restaurant/{uuid}/orders"
             }
         ]
 }

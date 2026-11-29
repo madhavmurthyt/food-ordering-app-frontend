@@ -51,26 +51,35 @@ export default function OwnerRestaurantForm({ restaurant, onSaved, onCancel }) {
     const handleSubmit = () => {
         if (!name.trim()) { setError("Restaurant name is required."); return; }
         if (!avgPrice || Number(avgPrice) <= 0) { setError("Average price must be greater than 0."); return; }
-        if (!stateUuid) { setError("Please select a state."); return; }
+        if (!isEdit && !stateUuid) { setError("Please select a state."); return; }
         setError("");
         setSubmitting(true);
 
-        const body = {
-            restaurant_name: name.trim(),
-            photo_url: photoUrl.trim() || null,
-            average_price_for_two: Number(avgPrice),
-            address: {
-                flat_building_name: flat.trim(),
-                locality: locality.trim(),
-                city: city.trim(),
-                pincode: pincode.trim(),
-                state_uuid: stateUuid,
-            },
-        };
+        const body = isEdit
+            ? {
+                restaurant_name: name.trim(),
+                photo_url: photoUrl.trim() || null,
+                average_price_for_two: Number(avgPrice),
+            }
+            : {
+                restaurant_name: name.trim(),
+                photo_url: photoUrl.trim() || null,
+                average_price_for_two: Number(avgPrice),
+                address: {
+                    flat_building_name: flat.trim(),
+                    locality: locality.trim(),
+                    city: city.trim(),
+                    pincode: pincode.trim(),
+                    state_uuid: stateUuid,
+                },
+            };
 
-        const baseUri = Config.endpointPrefix +
-            Config.endpoints.find((e) => e.name === (isEdit ? "Owner Restaurant" : "Owner Create Restaurant")).uri;
-        const uri = isEdit ? baseUri + "/" + restaurant.id : baseUri;
+        const editUri = Config.endpointPrefix +
+            Config.endpoints.find((e) => e.name === "Owner Edit Restaurant").uri
+                .replace("{uuid}", restaurant?.id || "");
+        const createUri = Config.endpointPrefix +
+            Config.endpoints.find((e) => e.name === "Owner Create Restaurant").uri;
+        const uri = isEdit ? editUri : createUri;
         const method = isEdit ? "PUT" : "POST";
 
         fetch(uri, {
@@ -118,23 +127,27 @@ export default function OwnerRestaurantForm({ restaurant, onSaved, onCancel }) {
                     <TextField label="Avg Price for Two" size="small" required fullWidth type="number"
                         value={avgPrice} onChange={(e) => setAvgPrice(e.target.value)} />
 
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 1 }}>Address</Typography>
-                    <TextField label="Flat / Building" size="small" fullWidth
-                        value={flat} onChange={(e) => setFlat(e.target.value)} />
-                    <TextField label="Locality" size="small" fullWidth
-                        value={locality} onChange={(e) => setLocality(e.target.value)} />
-                    <Box sx={{ display: "flex", gap: 2 }}>
-                        <TextField label="City" size="small" fullWidth
-                            value={city} onChange={(e) => setCity(e.target.value)} />
-                        <TextField label="Pincode" size="small" fullWidth
-                            value={pincode} onChange={(e) => setPincode(e.target.value)} />
-                    </Box>
-                    <TextField label="State" size="small" select required fullWidth
-                        value={stateUuid} onChange={(e) => setStateUuid(e.target.value)}>
-                        {states.map((s) => (
-                            <MenuItem key={s.id} value={s.id}>{s.state_name}</MenuItem>
-                        ))}
-                    </TextField>
+                    {!isEdit && (
+                        <>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 1 }}>Address</Typography>
+                            <TextField label="Flat / Building" size="small" fullWidth
+                                value={flat} onChange={(e) => setFlat(e.target.value)} />
+                            <TextField label="Locality" size="small" fullWidth
+                                value={locality} onChange={(e) => setLocality(e.target.value)} />
+                            <Box sx={{ display: "flex", gap: 2 }}>
+                                <TextField label="City" size="small" fullWidth
+                                    value={city} onChange={(e) => setCity(e.target.value)} />
+                                <TextField label="Pincode" size="small" fullWidth
+                                    value={pincode} onChange={(e) => setPincode(e.target.value)} />
+                            </Box>
+                            <TextField label="State" size="small" select required fullWidth
+                                value={stateUuid} onChange={(e) => setStateUuid(e.target.value)}>
+                                {states.map((s) => (
+                                    <MenuItem key={s.id} value={s.id}>{s.state_name}</MenuItem>
+                                ))}
+                            </TextField>
+                        </>
+                    )}
 
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}>
                         <Button onClick={onCancel}>Cancel</Button>

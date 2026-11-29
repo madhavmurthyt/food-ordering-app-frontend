@@ -16,12 +16,14 @@ import Snackbar from "@mui/material/Snackbar";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import Header from "../../common/header/Header";
 import Footer from "../../common/footer/Footer";
 import Config from "../../common/utils/Config";
 import { isLoggedIn, getRole, getAccessToken } from "../../common/utils/AuthGuard";
 import OwnerRestaurantForm from "./OwnerRestaurantForm";
 import OwnerMenuPanel from "./OwnerMenuPanel";
+import OwnerOrdersPanel from "./OwnerOrdersPanel";
 
 const statusChipColors = (status) => {
     switch (status) {
@@ -39,6 +41,7 @@ export default function MyRestaurants() {
     const [view, setView] = useState("list");
     const [editRestaurant, setEditRestaurant] = useState(null);
     const [menuRestaurant, setMenuRestaurant] = useState(null);
+    const [ordersRestaurant, setOrdersRestaurant] = useState(null);
     const [snack, setSnack] = useState({ open: false, message: "" });
 
     useEffect(() => {
@@ -94,6 +97,21 @@ export default function MyRestaurants() {
                     <OwnerMenuPanel
                         restaurant={menuRestaurant}
                         onBack={() => { setView("list"); setMenuRestaurant(null); }}
+                    />
+                </Box>
+                <Footer />
+            </Box>
+        );
+    }
+
+    if (view === "orders") {
+        return (
+            <Box sx={{ bgcolor: "background.default", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+                <Header showSearch={false} />
+                <Box sx={{ flex: 1, px: { xs: 2, md: 4 }, py: 3 }}>
+                    <OwnerOrdersPanel
+                        restaurant={ordersRestaurant}
+                        onBack={() => { setView("list"); setOrdersRestaurant(null); }}
                     />
                 </Box>
                 <Footer />
@@ -176,6 +194,10 @@ export default function MyRestaurants() {
                                         <Button size="small" startIcon={<MenuBookIcon />}
                                             onClick={() => { setMenuRestaurant(r); setView("menu"); }}>
                                             Menu
+                                        </Button>
+                                        <Button size="small" startIcon={<ReceiptLongIcon />}
+                                            onClick={() => { setOrdersRestaurant(r); setView("orders"); }}>
+                                            Orders
                                         </Button>
                                     </CardActions>
                                 </Card>
