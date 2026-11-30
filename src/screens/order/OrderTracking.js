@@ -31,12 +31,12 @@ export default function OrderTracking() {
         const uri = Config.endpointPrefix +
             Config.endpoints.find((e) => e.name === "Order Status").uri +
             "/" + orderId + "/status";
-        fetch(uri, {
-            headers: {
-                Accept: "application/json",
-                authorization: "Bearer " + getAccessToken(),
-            },
-        })
+        const headers = { Accept: "application/json" };
+        const token = getAccessToken();
+        if (token) {
+            headers.authorization = "Bearer " + token;
+        }
+        fetch(uri, { headers })
             .then((r) => { if (!r.ok) throw r; return r.json(); })
             .then((data) => { setOrder(data); setLoading(false); })
             .catch(() => { setError("Unable to load order status."); setLoading(false); });
@@ -162,8 +162,8 @@ export default function OrderTracking() {
                     )}
 
                     <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
-                        <Button variant="outlined" onClick={() => navigate("/profile")}>
-                            View All Orders
+                        <Button variant="outlined" onClick={() => navigate(getAccessToken() ? "/profile" : "/")}>
+                            {getAccessToken() ? "View All Orders" : "Go Home"}
                         </Button>
                     </Box>
                 </Paper>

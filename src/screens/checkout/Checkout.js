@@ -13,15 +13,18 @@ import withRouter from "../../common/utils/withRouter";
 import AddressesGrid from "../../common/checkout/AddressesGrid";
 import PaymentOptions from "../../common/checkout/PaymentOptions";
 import SaveAddressForm from "../../common/checkout/SaveAddressForm";
+import GuestCheckoutForm from "../../common/checkout/GuestCheckoutForm";
 import OrderSummaryCard from "../../common/checkout/OrderSummaryCard";
 import Notification from "../../common/notification/Notification";
 import { GetEndpointURI, GetHttpHeaders, CallApi } from "../../common/utils/ApiHelper";
+import Config from "../../common/utils/Config";
 import Header from "../../common/header/Header";
 import Footer from "../../common/footer/Footer";
 
 class Checkout extends React.Component {
     constructor(props) {
         super(props);
+        this.isGuest = !window.sessionStorage.getItem("access-token");
         this.state = {
             activeStep: 0,
             activeTab: 0,
@@ -38,6 +41,7 @@ class Checkout extends React.Component {
             couponName: null,
             discountPercent: 0,
             discountAmount: 0,
+            guestInfo: null,
         };
         this.handleOrderConfirmation = this.handleOrderConfirmation.bind(this);
         this.placeOrder = this.placeOrder.bind(this);
@@ -62,7 +66,7 @@ class Checkout extends React.Component {
     getSteps = () => ["Delivery", "Payment"];
 
     handleNext = () => {
-        if (this.state.activeStep === 0 && !this.state.order.address_id) {
+        if (this.state.activeStep === 0 && !this.isGuest && !this.state.order.address_id) {
             this.showNotification(this.msgAddressNotSelected);
         } else if (this.state.activeStep === 1 && !this.state.order.payment_id) {
             this.showNotification(this.msgPaymentNotSelected);
@@ -161,29 +165,78 @@ class Checkout extends React.Component {
 
     placeOrder = () => {
         if (this.state.activeStep === 2) {
-            const orderPayload = { ...this.state.order };
-            if (this.state.discountAmount > 0) {
-                orderPayload.discount = this.state.discountAmount;
-                orderPayload.coupon_name = this.state.couponName;
-                orderPayload.bill = this.state.netAmount - this.state.discountAmount;
+            if (this.isGuest) {
+                this.placeGuestOrder();
+            } else {
+                const orderPayload = { ...this.state.order };
+                if (this.state.discountAmount > 0) {
+                    orderPayload.discount = this.state.discountAmount;
+                    orderPayload.coupon_name = this.state.couponName;
+                    orderPayload.bill = this.state.netAmount - this.state.discountAmount;
+                }
+                CallApi(
+                    GetEndpointURI("Save Order"),
+                    GetHttpHeaders(
+                        "POST",
+                        "Bearer " + window.sessionStorage.getItem("access-token"),
+                        JSON.stringify(orderPayload)
+                    ),
+                    this.handleOrderConfirmation
+                );
             }
-            CallApi(
-                GetEndpointURI("Save Order"),
-                GetHttpHeaders(
-                    "POST",
-                    "Bearer " + window.sessionStorage.getItem("access-token"),
-                    JSON.stringify(orderPayload)
-                ),
-                this.handleOrderConfirmation
-            );
         } else {
             this.showNotification(this.msgOrderIncomplete);
         }
     };
 
+    placeGuestOrder = () => {
+        const gi = this.state.guestInfo;
+        const bill = this.state.discountAmount > 0
+            ? this.state.netAmount - this.state.discountAmount
+            : this.state.netAmount;
+        const payload = {
+            guest_name: gi.guest_name,
+            guest_email: gi.guest_email,
+            guest_phone: gi.guest_phone,
+            restaurant_id: this.state.order.restaurant_id,
+            bill: bill,
+            discount: this.state.discountAmount || 0,
+            payment_id: this.state.order.payment_id,
+            address: gi.address,
+            item_quantities: this.state.order.item_quantities,
+        };
+        if (this.state.couponName) {
+            payload.coupon_name = this.state.couponName;
+        }
+        const uri = Config.endpointPrefix +
+            Config.endpoints.find((e) => e.name === "Guest Order").uri;
+        fetch(uri, {
+            method: "POST",
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        })
+            .then((r) => { if (!r.ok) throw r; return r.json(); })
+            .then((data) => this.handleOrderConfirmation(true, data))
+            .catch(() => this.handleOrderConfirmation(false, null));
+    };
+
+    handleGuestFormSubmit = (guestInfo) => {
+        this.setState({ guestInfo }, () => {
+            this.setState({ activeStep: 1 });
+        });
+    };
+
     getStepContent = (step) => {
         switch (step) {
             case 0:
+                if (this.isGuest) {
+                    return (
+                        <GuestCheckoutForm
+                            states={this.state.states}
+                            onSubmit={this.handleGuestFormSubmit}
+                        />
+                    );
+                }
                 return (
                     <Box>
                         <Tabs
@@ -258,7 +311,9 @@ class Checkout extends React.Component {
             this.props.location.state.orderItems
         ) {
             this.createOrder();
-            this.getAddresses();
+            if (!this.isGuest) {
+                this.getAddresses();
+            }
             this.getStates();
             this.getPaymentOptions();
         }
@@ -294,23 +349,25 @@ class Checkout extends React.Component {
                                         <StepLabel>{label}</StepLabel>
                                         <StepContent>
                                             {this.getStepContent(index)}
-                                            <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
-                                                <Button
-                                                    disabled={this.state.activeStep === 0}
-                                                    onClick={this.handleBack}
-                                                >
-                                                    Back
-                                                </Button>
-                                                <Button
-                                                    variant="contained"
-                                                    color="primary"
-                                                    onClick={this.handleNext}
-                                                >
-                                                    {this.state.activeStep === this.getSteps().length - 1
-                                                        ? "Finish"
-                                                        : "Next"}
-                                                </Button>
-                                            </Box>
+                                            {!(this.isGuest && index === 0) && (
+                                                <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
+                                                    <Button
+                                                        disabled={this.state.activeStep === 0}
+                                                        onClick={this.handleBack}
+                                                    >
+                                                        Back
+                                                    </Button>
+                                                    <Button
+                                                        variant="contained"
+                                                        color="primary"
+                                                        onClick={this.handleNext}
+                                                    >
+                                                        {this.state.activeStep === this.getSteps().length - 1
+                                                            ? "Finish"
+                                                            : "Next"}
+                                                    </Button>
+                                                </Box>
+                                            )}
                                         </StepContent>
                                     </Step>
                                 ))}

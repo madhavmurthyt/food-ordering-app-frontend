@@ -258,11 +258,6 @@ class Details extends Component {
     checkout = () => {
         if (this.state.cartItems.length === 0) {
             this.showNotification(this.msgEmptyCart);
-        } else if (
-            this.state.cartItems.length > 0 &&
-            sessionStorage.getItem("access-token") == null
-        ) {
-            this.showNotification(this.msgLoginNotOk);
         } else {
             this.props.navigate("/checkout/", {
                 state: {
