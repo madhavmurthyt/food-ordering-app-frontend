@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <circle cx="256" cy="256" r="256" fill="#E23744"/>
+  <!-- Fork -->
+  <g fill="#FFFFFF">
+    <rect x="148" y="100" width="16" height="120" rx="8"/>
+    <rect x="180" y="100" width="16" height="120" rx="8"/>
+    <rect x="212" y="100" width="16" height="120" rx="8"/>
+    <rect x="148" y="210" width="80" height="20" rx="4"/>
+    <rect x="176" y="220" width="24" height="180" rx="12"/>
+  </g>
+  <!-- Spoon -->
+  <g fill="#FFFFFF">
+    <ellipse cx="340" cy="160" rx="52" ry="68"/>
+    <ellipse cx="340" cy="160" rx="30" ry="44" fill="#E23744"/>
+    <rect x="328" y="220" width="24" height="180" rx="12"/>
+  </g>
+</svg>
