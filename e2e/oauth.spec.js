@@ -23,7 +23,23 @@ test.describe("Facebook OAuth", () => {
         expect(sdkScript).toBe(true);
     });
 
-    test("Facebook login triggers popup and completes auth flow", async ({ page, context }) => {
+    test("Facebook login opens real Facebook OAuth popup with correct App ID", async ({ page, context }) => {
+        await page.waitForTimeout(3000); // wait for FB SDK to load
+
+        const popupPromise = context.waitForEvent("page", { timeout: 10000 });
+        const fbButton = page.getByRole("button", { name: /sign in with facebook/i });
+        await fbButton.click();
+
+        const popup = await popupPromise;
+        await popup.waitForLoadState("domcontentloaded");
+        const popupUrl = popup.url();
+        // Facebook popup should contain the app ID and facebook.com domain
+        expect(popupUrl).toContain("facebook.com");
+        expect(popupUrl).toContain("2949104222136970");
+        await popup.close();
+    });
+
+    test("Facebook login triggers mocked popup and completes auth flow", async ({ page, context }) => {
         await page.waitForTimeout(2000);
 
         // Mock the FB SDK so we control the auth response
