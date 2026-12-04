@@ -145,6 +145,14 @@ var Config = {
             {
                 "name": "Reset Password",
                 "uri": "/api/auth/reset-password"
+            },
+            {
+                "name": "Facebook Login",
+                "uri": "/api/customer/facebook-login"
+            },
+            {
+                "name": "Apple Login",
+                "uri": "/api/customer/apple-login"
             }
         ]
 }

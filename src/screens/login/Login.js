@@ -7,6 +7,8 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import FastfoodIcon from "@mui/icons-material/Fastfood";
+import FacebookIcon from "@mui/icons-material/Facebook";
+import AppleIcon from "@mui/icons-material/Apple";
 import Notification from "../../common/notification/Notification";
 import Footer from "../../common/footer/Footer";
 import Config from "../../common/utils/Config";
@@ -85,6 +87,79 @@ export default function Login() {
         },
         [redirectAfterAuth]
     );
+
+    const handleSocialAuth = useCallback((endpoint, body) => {
+        const uri = Config.endpointPrefix +
+            Config.endpoints.find((e) => e.name === endpoint).uri;
+        fetch(uri, {
+            method: "POST",
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        })
+            .then((res) => {
+                if (res.status === 200) {
+                    sessionStorage.setItem("access-token", res.headers.get("access-token"));
+                    return res.json();
+                }
+                throw res;
+            })
+            .then((data) => {
+                sessionStorage.setItem("uuid", data.id);
+                sessionStorage.setItem("first-name", data.first_name);
+                if (data.role) sessionStorage.setItem("role", data.role);
+                redirectAfterAuth();
+            })
+            .catch((err) => {
+                if (err.text) {
+                    err.text().then((msg) => {
+                        try { setApiError(JSON.parse(msg).message); }
+                        catch { setApiError("Sign-in failed. Please try again."); }
+                    });
+                } else {
+                    setApiError("Sign-in failed. Please try again.");
+                }
+            });
+    }, [redirectAfterAuth]);
+
+    const handleFacebookLogin = useCallback(() => {
+        if (!window.FB) { setApiError("Facebook SDK not loaded. Please try again."); return; }
+        window.FB.login((response) => {
+            if (response.authResponse) {
+                handleSocialAuth("Facebook Login", { access_token: response.authResponse.accessToken });
+            }
+        }, { scope: "email,public_profile" });
+    }, [handleSocialAuth]);
+
+    const handleAppleLogin = useCallback(() => {
+        if (!window.AppleID) { setApiError("Apple Sign-In not loaded. Please try again."); return; }
+        window.AppleID.auth.init({
+            clientId: brand.appleClientId,
+            scope: "name email",
+            redirectURI: window.location.origin + "/login",
+            usePopup: true,
+        });
+        window.AppleID.auth.signIn()
+            .then((data) => {
+                handleSocialAuth("Apple Login", { identity_token: data.authorization.id_token });
+            })
+            .catch(() => {});
+    }, [handleSocialAuth]);
+
+    useEffect(() => {
+        if (brand.facebookAppId && window.FB === undefined) {
+            window.fbAsyncInit = () => {
+                window.FB.init({ appId: brand.facebookAppId, cookie: true, xfbml: false, version: "v18.0" });
+            };
+            if (!document.getElementById("facebook-jssdk")) {
+                const script = document.createElement("script");
+                script.id = "facebook-jssdk";
+                script.src = "https://connect.facebook.net/en_US/sdk.js";
+                script.async = true;
+                script.defer = true;
+                document.body.appendChild(script);
+            }
+        }
+    }, []);
 
     useEffect(() => {
         const initGoogle = () => {
@@ -291,10 +366,46 @@ export default function Login() {
                                     sx={{
                                         display: "flex",
                                         justifyContent: "center",
-                                        mb: 2.5,
+                                        mb: 1.5,
                                         "& > div": { width: "100% !important" },
                                     }}
                                 />
+                                {brand.facebookAppId && (
+                                    <Button
+                                        variant="outlined"
+                                        fullWidth
+                                        startIcon={<FacebookIcon />}
+                                        onClick={handleFacebookLogin}
+                                        sx={{
+                                            mb: 1.5,
+                                            py: 1,
+                                            textTransform: "none",
+                                            borderColor: "#1877F2",
+                                            color: "#1877F2",
+                                            "&:hover": { borderColor: "#1877F2", bgcolor: "rgba(24,119,242,0.04)" },
+                                        }}
+                                    >
+                                        Sign in with Facebook
+                                    </Button>
+                                )}
+                                {brand.appleClientId && (
+                                    <Button
+                                        variant="outlined"
+                                        fullWidth
+                                        startIcon={<AppleIcon />}
+                                        onClick={handleAppleLogin}
+                                        sx={{
+                                            mb: 1.5,
+                                            py: 1,
+                                            textTransform: "none",
+                                            borderColor: "#000",
+                                            color: "#000",
+                                            "&:hover": { borderColor: "#000", bgcolor: "rgba(0,0,0,0.04)" },
+                                        }}
+                                    >
+                                        Sign in with Apple
+                                    </Button>
+                                )}
                                 <Divider sx={{ mb: 2.5 }}>
                                     <Typography
                                         variant="caption"

@@ -13,6 +13,11 @@ import AddressManager from "../../common/profile/AddressManager";
 import Notification from "../../common/notification/Notification";
 import Grid from "@mui/material/Grid";
 import CircularProgress from "@mui/material/CircularProgress";
+import Chip from "@mui/material/Chip";
+import GoogleIcon from "@mui/icons-material/Google";
+import FacebookIcon from "@mui/icons-material/Facebook";
+import AppleIcon from "@mui/icons-material/Apple";
+import EmailIcon from "@mui/icons-material/Email";
 import Config from "../../common/utils/Config";
 import { GetEndpointURI, GetHttpHeaders, CallApi } from "../../common/utils/ApiHelper";
 import withRouter from "../../common/utils/withRouter";
@@ -38,6 +43,7 @@ class Profile extends Component {
             notificationOpen: false,
             favorites: [],
             favoritesLoading: false,
+            authProvider: sessionStorage.getItem("auth-provider") || null,
         };
     }
 
@@ -49,7 +55,26 @@ class Profile extends Component {
         this.fetchOrders();
         this.fetchAddresses();
         this.fetchFavorites();
+        this.fetchProfile();
     }
+
+    fetchProfile = () => {
+        const uri = Config.endpointPrefix + "/api/customer";
+        fetch(uri, {
+            headers: {
+                Accept: "application/json",
+                authorization: "Bearer " + sessionStorage.getItem("access-token"),
+            },
+        })
+            .then((r) => { if (!r.ok) throw r; return r.json(); })
+            .then((data) => {
+                if (data.auth_provider) {
+                    this.setState({ authProvider: data.auth_provider });
+                    sessionStorage.setItem("auth-provider", data.auth_provider);
+                }
+            })
+            .catch(() => {});
+    };
 
     fetchOrders = () => {
         const headers = {
@@ -379,6 +404,29 @@ class Profile extends Component {
                                     >
                                         Change Password
                                     </Button>
+                                </Box>
+                            </Box>
+
+                            <Divider />
+
+                            {/* Linked Auth Providers */}
+                            <Box>
+                                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                                    Linked Sign-in Method
+                                </Typography>
+                                <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                                    {(!this.state.authProvider || this.state.authProvider === "EMAIL") && (
+                                        <Chip icon={<EmailIcon />} label="Email / Password" color="primary" variant="outlined" />
+                                    )}
+                                    {this.state.authProvider === "GOOGLE" && (
+                                        <Chip icon={<GoogleIcon />} label="Google" sx={{ borderColor: "#4285F4", color: "#4285F4" }} variant="outlined" />
+                                    )}
+                                    {this.state.authProvider === "FACEBOOK" && (
+                                        <Chip icon={<FacebookIcon />} label="Facebook" sx={{ borderColor: "#1877F2", color: "#1877F2" }} variant="outlined" />
+                                    )}
+                                    {this.state.authProvider === "APPLE" && (
+                                        <Chip icon={<AppleIcon />} label="Apple" sx={{ borderColor: "#000", color: "#000" }} variant="outlined" />
+                                    )}
                                 </Box>
                             </Box>
                         </Box>
