@@ -137,6 +137,14 @@ var Config = {
             {
                 "name": "Owner Restaurant Orders",
                 "uri": "/api/restaurant/{uuid}/orders"
+            },
+            {
+                "name": "Forgot Password",
+                "uri": "/api/auth/forgot-password"
+            },
+            {
+                "name": "Reset Password",
+                "uri": "/api/auth/reset-password"
             }
         ]
 }

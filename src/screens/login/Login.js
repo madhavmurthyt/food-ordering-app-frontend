@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -359,6 +359,11 @@ export default function Login() {
                                 >
                                     Login
                                 </Button>
+                                <Typography variant="body2" sx={{ textAlign: "right", mt: 0.5 }}>
+                                    <Link to="/forgot-password" style={{ color: "inherit", fontSize: "0.8rem" }}>
+                                        Forgot password?
+                                    </Link>
+                                </Typography>
                                 <Typography
                                     variant="body2"
                                     sx={{ textAlign: "center", mt: 1 }}

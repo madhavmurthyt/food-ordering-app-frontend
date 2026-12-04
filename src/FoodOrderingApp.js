@@ -5,6 +5,8 @@ import Details from "./screens/details/Details";
 import Checkout from "./screens/checkout/Checkout";
 import Profile from "./screens/profile/Profile"
 import Login from "./screens/login/Login"
+import ForgotPassword from "./screens/login/ForgotPassword"
+import ResetPassword from "./screens/login/ResetPassword"
 import Admin from "./screens/admin/Admin"
 import InvitePage from "./screens/invite/InvitePage"
 import MyRestaurants from "./screens/owner/MyRestaurants"
@@ -30,6 +32,8 @@ export default function FoodOrderingApp() {
             <Route path="/checkout" element={<Checkout baseUrl={baseUrl}/>}/>
             <Route path="/profile" element={<Profile/>}/>
             <Route path="/login" element={<Login/>}/>
+            <Route path="/forgot-password" element={<ForgotPassword/>}/>
+            <Route path="/reset-password/:token" element={<ResetPassword/>}/>
             <Route path="/admin" element={<Admin/>}/>
             <Route path="/invite/:token" element={<InvitePage/>}/>
             <Route path="/my-restaurant" element={<MyRestaurants/>}/>
