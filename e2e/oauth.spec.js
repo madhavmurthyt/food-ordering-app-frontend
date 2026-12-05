@@ -154,7 +154,7 @@ test.describe("Apple OAuth", () => {
         expect(color).toContain("0"); // rgb(0, 0, 0) = black
     });
 
-    test("Apple login triggers auth flow and completes", async ({ page }) => {
+    test("Apple login triggers mocked auth flow and completes", async ({ page }) => {
         // Mock the AppleID SDK
         await page.evaluate(() => {
             window.AppleID = {
