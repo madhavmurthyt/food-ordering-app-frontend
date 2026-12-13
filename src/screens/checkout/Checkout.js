@@ -55,6 +55,7 @@ class Checkout extends React.Component {
         this.handleApplyCoupon = this.handleApplyCoupon.bind(this);
         this.handleRemoveCoupon = this.handleRemoveCoupon.bind(this);
         this.msgSaveOrderNotOK = "Unable to place your order! Please try again!";
+        this.msgRestaurantClosed = "This restaurant is currently closed. Please try again during operating hours.";
         this.msgOrderIncomplete = "Please select delivery address & payment method before placing an order!";
         this.msgSaveOrderOK = "Order placed successfully! Your order ID is $orderId.";
         this.msgSaveAddressNotOK = "Unable to save address! Please try again!";
@@ -174,15 +175,28 @@ class Checkout extends React.Component {
                     orderPayload.coupon_name = this.state.couponName;
                     orderPayload.bill = this.state.netAmount - this.state.discountAmount;
                 }
-                CallApi(
-                    GetEndpointURI("Save Order"),
-                    GetHttpHeaders(
-                        "POST",
-                        "Bearer " + window.sessionStorage.getItem("access-token"),
-                        JSON.stringify(orderPayload)
-                    ),
-                    this.handleOrderConfirmation
-                );
+                const uri = GetEndpointURI("Save Order");
+                fetch(uri, {
+                    method: "POST",
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                        authorization: "Bearer " + window.sessionStorage.getItem("access-token"),
+                    },
+                    body: JSON.stringify(orderPayload),
+                })
+                    .then((r) => {
+                        if (!r.ok) return r.json().then((err) => { throw err; });
+                        return r.json();
+                    })
+                    .then((data) => this.handleOrderConfirmation(true, data))
+                    .catch((err) => {
+                        if (err && err.code === "RHR-002") {
+                            this.showNotification(this.msgRestaurantClosed);
+                        } else {
+                            this.handleOrderConfirmation(false, null);
+                        }
+                    });
             }
         } else {
             this.showNotification(this.msgOrderIncomplete);
@@ -215,9 +229,18 @@ class Checkout extends React.Component {
             headers: { Accept: "application/json", "Content-Type": "application/json" },
             body: JSON.stringify(payload),
         })
-            .then((r) => { if (!r.ok) throw r; return r.json(); })
+            .then((r) => {
+                if (!r.ok) return r.json().then((err) => { throw err; });
+                return r.json();
+            })
             .then((data) => this.handleOrderConfirmation(true, data))
-            .catch(() => this.handleOrderConfirmation(false, null));
+            .catch((err) => {
+                if (err && err.code === "RHR-002") {
+                    this.showNotification(this.msgRestaurantClosed);
+                } else {
+                    this.handleOrderConfirmation(false, null);
+                }
+            });
     };
 
     handleGuestFormSubmit = (guestInfo) => {

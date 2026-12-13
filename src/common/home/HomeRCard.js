@@ -8,10 +8,11 @@ import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
+import Chip from "@mui/material/Chip";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 
-export default function HomeRCard({ restaurant, handleRestaurantNavigation, isFavorite, onToggleFavorite, showFavorite }) {
+export default function HomeRCard({ restaurant, handleRestaurantNavigation, isFavorite, onToggleFavorite, showFavorite, currentlyOpen }) {
     return (
         <Card
             sx={{
@@ -27,6 +28,20 @@ export default function HomeRCard({ restaurant, handleRestaurantNavigation, isFa
             }}
             onClick={() => handleRestaurantNavigation(restaurant.id)}
         >
+            {currentlyOpen !== undefined && currentlyOpen !== null && (
+                <Chip
+                    label={currentlyOpen ? "Open" : "Closed"}
+                    size="small"
+                    sx={{
+                        position: "absolute", top: 8, left: 8, zIndex: 1,
+                        bgcolor: currentlyOpen ? "#4CAF50" : "#E23744",
+                        color: "#fff",
+                        fontWeight: 600,
+                        fontSize: "0.7rem",
+                        height: 22,
+                    }}
+                />
+            )}
             {showFavorite && (
                 <IconButton
                     size="small"

@@ -1,17 +1,40 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Rating from "@mui/material/Rating";
 import Snackbar from "@mui/material/Snackbar";
+import Chip from "@mui/material/Chip";
+import Collapse from "@mui/material/Collapse";
+import IconButton from "@mui/material/IconButton";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import Config from "../utils/Config";
 import { isLoggedIn, getAccessToken } from "../utils/AuthGuard";
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default function DetailsRCard({ restaurant, onRatingUpdate }) {
     const [rated, setRated] = useState(false);
     const [snackOpen, setSnackOpen] = useState(false);
     const [snackMsg, setSnackMsg] = useState("");
+    const [hoursData, setHoursData] = useState(null);
+    const [showSchedule, setShowSchedule] = useState(false);
+
+    useEffect(() => {
+        if (!restaurant || !restaurant.id) return;
+        const hoursEndpoint = Config.endpoints.find((e) => e.name === "Get Restaurant Hours");
+        if (!hoursEndpoint) return;
+        fetch(
+            Config.endpointPrefix + hoursEndpoint.uri.replace("{restaurantUuid}", restaurant.id),
+            { headers: { Accept: "application/json" } }
+        )
+            .then((r) => { if (!r.ok) throw r; return r.json(); })
+            .then((data) => setHoursData(data))
+            .catch(() => {});
+    }, [restaurant]);
 
     const handleRate = (event, newValue) => {
         if (!newValue) return;
@@ -133,6 +156,29 @@ export default function DetailsRCard({ restaurant, onRatingUpdate }) {
                             {restaurant.average_price} for two
                         </Typography>
                     </Box>
+                    {hoursData && (
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                            <Chip
+                                icon={<AccessTimeIcon sx={{ fontSize: 14, color: "inherit !important" }} />}
+                                label={hoursData.currently_open ? "Open Now" : "Closed"}
+                                size="small"
+                                sx={{
+                                    bgcolor: hoursData.currently_open ? "#4CAF50" : "#E23744",
+                                    color: "#fff",
+                                    fontWeight: 600,
+                                    fontSize: "0.75rem",
+                                    "& .MuiChip-icon": { color: "#fff" },
+                                }}
+                            />
+                            <IconButton
+                                size="small"
+                                onClick={() => setShowSchedule((p) => !p)}
+                                sx={{ color: "#fff", p: 0.5 }}
+                            >
+                                {showSchedule ? <ExpandLessIcon sx={{ fontSize: 18 }} /> : <ExpandMoreIcon sx={{ fontSize: 18 }} />}
+                            </IconButton>
+                        </Box>
+                    )}
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                         <Typography variant="body2" sx={{ opacity: 0.9 }}>
                             {rated ? "Rated:" : "Rate:"}
@@ -148,6 +194,33 @@ export default function DetailsRCard({ restaurant, onRatingUpdate }) {
                         />
                     </Box>
                 </Box>
+                {hoursData && hoursData.hours && (
+                    <Collapse in={showSchedule}>
+                        <Box sx={{ mt: 1.5, display: "flex", flexWrap: "wrap", gap: 1 }}>
+                            {[...hoursData.hours].sort((a, b) => a.day_of_week - b.day_of_week).map((h) => (
+                                <Box
+                                    key={h.day_of_week}
+                                    sx={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: 1,
+                                        bgcolor: "rgba(255,255,255,0.15)",
+                                        borderRadius: 1,
+                                        px: 1.5,
+                                        py: 0.5,
+                                    }}
+                                >
+                                    <Typography variant="caption" sx={{ fontWeight: 600, minWidth: 30 }}>
+                                        {DAY_NAMES[h.day_of_week].substring(0, 3)}
+                                    </Typography>
+                                    <Typography variant="caption">
+                                        {h.is_closed ? "Closed" : `${h.open_time} - ${h.close_time}`}
+                                    </Typography>
+                                </Box>
+                            ))}
+                        </Box>
+                    </Collapse>
+                )}
             </Box>
             <Snackbar
                 open={snackOpen}

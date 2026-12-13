@@ -17,6 +17,7 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import Header from "../../common/header/Header";
 import Footer from "../../common/footer/Footer";
 import Config from "../../common/utils/Config";
@@ -24,6 +25,7 @@ import { isLoggedIn, getRole, getAccessToken } from "../../common/utils/AuthGuar
 import OwnerRestaurantForm from "./OwnerRestaurantForm";
 import OwnerMenuPanel from "./OwnerMenuPanel";
 import OwnerOrdersPanel from "./OwnerOrdersPanel";
+import OwnerHoursPanel from "./OwnerHoursPanel";
 
 const statusChipColors = (status) => {
     switch (status) {
@@ -42,6 +44,7 @@ export default function MyRestaurants() {
     const [editRestaurant, setEditRestaurant] = useState(null);
     const [menuRestaurant, setMenuRestaurant] = useState(null);
     const [ordersRestaurant, setOrdersRestaurant] = useState(null);
+    const [hoursRestaurant, setHoursRestaurant] = useState(null);
     const [snack, setSnack] = useState({ open: false, message: "" });
 
     useEffect(() => {
@@ -112,6 +115,21 @@ export default function MyRestaurants() {
                     <OwnerOrdersPanel
                         restaurant={ordersRestaurant}
                         onBack={() => { setView("list"); setOrdersRestaurant(null); }}
+                    />
+                </Box>
+                <Footer />
+            </Box>
+        );
+    }
+
+    if (view === "hours") {
+        return (
+            <Box sx={{ bgcolor: "background.default", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+                <Header showSearch={false} />
+                <Box sx={{ flex: 1, px: { xs: 2, md: 4 }, py: 3, maxWidth: 720, mx: "auto", width: "100%" }}>
+                    <OwnerHoursPanel
+                        restaurant={hoursRestaurant}
+                        onBack={() => { setView("list"); setHoursRestaurant(null); }}
                     />
                 </Box>
                 <Footer />
@@ -198,6 +216,10 @@ export default function MyRestaurants() {
                                         <Button size="small" startIcon={<ReceiptLongIcon />}
                                             onClick={() => { setOrdersRestaurant(r); setView("orders"); }}>
                                             Orders
+                                        </Button>
+                                        <Button size="small" startIcon={<AccessTimeIcon />}
+                                            onClick={() => { setHoursRestaurant(r); setView("hours"); }}>
+                                            Hours
                                         </Button>
                                     </CardActions>
                                 </Card>

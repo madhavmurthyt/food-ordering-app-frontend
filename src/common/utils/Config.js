@@ -153,6 +153,22 @@ var Config = {
             {
                 "name": "Apple Login",
                 "uri": "/api/customer/apple-login"
+            },
+            {
+                "name": "Owner Restaurant Hours",
+                "uri": "/api/owner/restaurants/{restaurantUuid}/hours"
+            },
+            {
+                "name": "Get Restaurant Hours",
+                "uri": "/api/restaurants/{restaurantUuid}/hours"
+            },
+            {
+                "name": "Owner Menu Item Image",
+                "uri": "/api/owner/menu-items/{itemId}/image"
+            },
+            {
+                "name": "Serve Image",
+                "uri": "/api/images"
             }
         ]
 }

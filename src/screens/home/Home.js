@@ -4,6 +4,8 @@ import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Skeleton from "@mui/material/Skeleton";
 import Card from "@mui/material/Card";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Switch from "@mui/material/Switch";
 import Header from "../../common/header/Header";
 import HeroBanner from "../../common/home/HeroBanner";
 import CategoryBar from "../../common/home/CategoryBar";
@@ -21,12 +23,14 @@ class Home extends Component {
             activeCategory: null,
             loading: false,
             favoriteIds: new Set(),
+            hoursMap: {},
+            showOpenOnly: false,
         };
     }
 
     componentDidMount() {
         this.mounted = true;
-        this.getRestaurants();
+        this.getRestaurants().then(() => this.fetchAllHours());
         this.getCategories();
         this.fetchFavorites();
     }
@@ -50,6 +54,22 @@ class Home extends Component {
                 )}
 
                 <Box sx={{ px: { xs: 2, md: 4 }, py: 3 }}>
+                    <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+                        <FormControlLabel
+                            control={
+                                <Switch
+                                    checked={this.state.showOpenOnly}
+                                    onChange={(e) => this.setState({ showOpenOnly: e.target.checked })}
+                                    size="small"
+                                />
+                            }
+                            label={
+                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                    Show only open restaurants
+                                </Typography>
+                            }
+                        />
+                    </Box>
                     {this.state.loading ? (
                         <Grid container spacing={3}>
                             {[1, 2, 3, 4].map((i) => (
@@ -79,7 +99,7 @@ class Home extends Component {
                         </Box>
                     ) : (
                         <Grid container spacing={3}>
-                            {this.state.restaurants.map((restaurant) => (
+                            {this.getFilteredRestaurants().map((restaurant) => (
                                 <Grid
                                     item
                                     xs={12}
@@ -96,6 +116,7 @@ class Home extends Component {
                                         showFavorite={this.isLoggedIn()}
                                         isFavorite={this.state.favoriteIds.has(restaurant.id)}
                                         onToggleFavorite={this.toggleFavorite}
+                                        currentlyOpen={this.state.hoursMap[restaurant.id]}
                                     />
                                 </Grid>
                             ))}
@@ -120,7 +141,7 @@ class Home extends Component {
                 this.setState({
                     restaurants: jsonResponse.restaurants || [],
                     loading: false,
-                });
+                }, () => this.fetchAllHours());
             })
             .catch((error) => {
                 console.log("error fetching restaurants", error);
@@ -162,7 +183,7 @@ class Home extends Component {
                     this.setState({
                         restaurants: jsonResponse.restaurants || [],
                         loading: false,
-                    });
+                    }, () => this.fetchAllHours());
                 })
                 .catch((error) => {
                     console.log("error fetching by category", error);
@@ -212,6 +233,34 @@ class Home extends Component {
                 this.setState({ favoriteIds: updated });
             })
             .catch(() => {});
+    };
+
+    fetchAllHours = () => {
+        const restaurants = this.state.restaurants;
+        if (!restaurants || restaurants.length === 0) return;
+        const hoursEndpoint = Config.endpoints.find((e) => e.name === "Get Restaurant Hours");
+        if (!hoursEndpoint) return;
+        const promises = restaurants.map((r) =>
+            fetch(
+                Config.endpointPrefix + hoursEndpoint.uri.replace("{restaurantUuid}", r.id),
+                { headers: { Accept: "application/json" } }
+            )
+                .then((res) => { if (!res.ok) throw res; return res.json(); })
+                .then((data) => ({ id: r.id, currently_open: data.currently_open }))
+                .catch(() => ({ id: r.id, currently_open: null }))
+        );
+        Promise.all(promises).then((results) => {
+            const map = {};
+            results.forEach((item) => { map[item.id] = item.currently_open; });
+            this.setState({ hoursMap: map });
+        });
+    };
+
+    getFilteredRestaurants = () => {
+        if (!this.state.showOpenOnly) return this.state.restaurants;
+        return this.state.restaurants.filter((r) =>
+            this.state.hoursMap[r.id] === true
+        );
     };
 
     searchHandler = (event) => {
