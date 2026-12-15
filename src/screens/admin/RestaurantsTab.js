@@ -22,10 +22,12 @@ import AddIcon from "@mui/icons-material/Add";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import Config from "../../common/utils/Config";
 import { getAccessToken } from "../../common/utils/AuthGuard";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import FileUploadIcon from "@mui/icons-material/FileUpload";
 import CreateRestaurantDialog from "./CreateRestaurantDialog";
 import MenuItemsPanel from "./MenuItemsPanel";
 import CsvImportDialog from "./CsvImportDialog";
+import OwnerHoursPanel from "../owner/OwnerHoursPanel";
 
 export default function RestaurantsTab() {
     const [restaurants, setRestaurants] = useState([]);
@@ -37,6 +39,7 @@ export default function RestaurantsTab() {
     const [snack, setSnack] = useState({ open: false, message: "" });
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [importOpen, setImportOpen] = useState(false);
+    const [hoursRestaurant, setHoursRestaurant] = useState(null);
     const rowsPerPage = 20;
 
     const fetchRestaurants = useCallback(() => {
@@ -110,6 +113,15 @@ export default function RestaurantsTab() {
         }
     };
 
+    if (hoursRestaurant) {
+        return (
+            <OwnerHoursPanel
+                restaurant={hoursRestaurant}
+                onBack={() => setHoursRestaurant(null)}
+            />
+        );
+    }
+
     if (selectedRestaurant) {
         return (
             <MenuItemsPanel
@@ -159,13 +171,14 @@ export default function RestaurantsTab() {
                                 <TableCell sx={{ fontWeight: 600 }}>Rating</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Avg Price</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }} align="center">Hours</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }} align="center">Action</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {restaurants.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5}>
+                                    <TableCell colSpan={6}>
                                         <Typography sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                                             No restaurants found.
                                         </Typography>
@@ -195,6 +208,16 @@ export default function RestaurantsTab() {
                                                     fontWeight: 600,
                                                 }}
                                             />
+                                        </TableCell>
+                                        <TableCell align="center">
+                                            <Button
+                                                size="small"
+                                                startIcon={<AccessTimeIcon />}
+                                                onClick={(e) => { e.stopPropagation(); setHoursRestaurant(r); }}
+                                                sx={{ textTransform: "none" }}
+                                            >
+                                                Hours
+                                            </Button>
                                         </TableCell>
                                         <TableCell align="center">
                                             {r.status === "PENDING" ? (

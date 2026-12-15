@@ -20,18 +20,21 @@ import DialogActions from "@mui/material/DialogActions";
 import CircularProgress from "@mui/material/CircularProgress";
 import Snackbar from "@mui/material/Snackbar";
 import InputAdornment from "@mui/material/InputAdornment";
+import Avatar from "@mui/material/Avatar";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
 import LinkIcon from "@mui/icons-material/Link";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import ImageIcon from "@mui/icons-material/Image";
 import Config from "../../common/utils/Config";
 import { getAccessToken } from "../../common/utils/AuthGuard";
+import ImageUploadSection from "../../common/components/ImageUploadSection";
 
 const ITEM_TYPES = ["VEG", "NON_VEG"];
 
-function ItemFormDialog({ open, onClose, onSave, editItem }) {
+function ItemFormDialog({ open, onClose, onSave, editItem, onImageChange }) {
     const [name, setName] = useState("");
     const [price, setPrice] = useState("");
     const [type, setType] = useState("VEG");
@@ -57,7 +60,7 @@ function ItemFormDialog({ open, onClose, onSave, editItem }) {
     };
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+        <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
             <DialogTitle sx={{ fontWeight: 600 }}>
                 {editItem ? "Edit Item" : "Add Item"}
             </DialogTitle>
@@ -74,6 +77,13 @@ function ItemFormDialog({ open, onClose, onSave, editItem }) {
                             <MenuItem key={t} value={t}>{t.replace("_", " ")}</MenuItem>
                         ))}
                     </TextField>
+                    {editItem && editItem.id && (
+                        <ImageUploadSection
+                            itemId={editItem.id}
+                            imageUrl={editItem.image_url}
+                            onImageChange={onImageChange}
+                        />
+                    )}
                 </Box>
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -174,6 +184,10 @@ export default function MenuItemsPanel({ restaurant, onBack }) {
     const openAdd = () => { setEditItem(null); setDialogOpen(true); };
     const openEdit = (item) => { setEditItem(item); setDialogOpen(true); };
 
+    const handleImageChange = () => {
+        fetchItems();
+    };
+
     const generateInvite = () => {
         setInviteLoading(true);
         const uri =
@@ -247,6 +261,7 @@ export default function MenuItemsPanel({ restaurant, onBack }) {
                         <Table>
                             <TableHead>
                                 <TableRow>
+                                    <TableCell sx={{ fontWeight: 600, width: 56 }}>Image</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Price</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
@@ -256,7 +271,7 @@ export default function MenuItemsPanel({ restaurant, onBack }) {
                             <TableBody>
                                 {items.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={4}>
+                                        <TableCell colSpan={5}>
                                             <Typography sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                                                 No menu items yet. Add the first one!
                                             </Typography>
@@ -265,6 +280,20 @@ export default function MenuItemsPanel({ restaurant, onBack }) {
                                 ) : (
                                     items.map((item) => (
                                         <TableRow key={item.id}>
+                                            <TableCell sx={{ p: 1 }}>
+                                                {item.thumbnail_url ? (
+                                                    <Avatar
+                                                        variant="rounded"
+                                                        src={item.thumbnail_url.startsWith("http") ? item.thumbnail_url : Config.endpointPrefix + item.thumbnail_url}
+                                                        alt={item.item_name}
+                                                        sx={{ width: 40, height: 40 }}
+                                                    />
+                                                ) : (
+                                                    <Avatar variant="rounded" sx={{ width: 40, height: 40, bgcolor: "#f5f5f5" }}>
+                                                        <ImageIcon sx={{ color: "#ccc" }} />
+                                                    </Avatar>
+                                                )}
+                                            </TableCell>
                                             <TableCell>{item.item_name}</TableCell>
                                             <TableCell>{"₹"}{item.price}</TableCell>
                                             <TableCell>
@@ -301,6 +330,7 @@ export default function MenuItemsPanel({ restaurant, onBack }) {
                 onClose={() => { setDialogOpen(false); setEditItem(null); }}
                 onSave={editItem ? handleEditItem : handleAddItem}
                 editItem={editItem}
+                onImageChange={handleImageChange}
             />
 
             <Dialog open={inviteOpen} onClose={() => setInviteOpen(false)} maxWidth="sm" fullWidth>
