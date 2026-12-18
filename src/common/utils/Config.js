@@ -169,6 +169,18 @@ var Config = {
             {
                 "name": "Serve Image",
                 "uri": "/api/images"
+            },
+            {
+                "name": "Customer Orders",
+                "uri": "/api/customer/orders"
+            },
+            {
+                "name": "Customer Order Detail",
+                "uri": "/api/customer/orders"
+            },
+            {
+                "name": "Cuisine Categories",
+                "uri": "/api/categories"
             }
         ]
 }

@@ -228,6 +228,14 @@ class Header extends Component {
                                     >
                                         My Profile
                                     </MenuItem>
+                                    <MenuItem
+                                        component={Link}
+                                        to="/my-orders"
+                                        onClick={this.handleMenuClose}
+                                        sx={{ py: 1.5 }}
+                                    >
+                                        My Orders
+                                    </MenuItem>
                                     {sessionStorage.getItem("role") === "RESTAURANT_OWNER" && (
                                         <MenuItem
                                             component={Link}
