@@ -20,7 +20,8 @@ class Home extends Component {
         this.state = {
             restaurants: [],
             categories: [],
-            activeCategory: null,
+            cuisineCategories: [],
+            activeCategories: [],
             loading: false,
             favoriteIds: new Set(),
             hoursMap: {},
@@ -32,6 +33,7 @@ class Home extends Component {
         this.mounted = true;
         this.getRestaurants().then(() => this.fetchAllHours());
         this.getCategories();
+        this.fetchCuisineCategories();
         this.fetchFavorites();
     }
 
@@ -45,11 +47,12 @@ class Home extends Component {
                 <Header searchHandler={this.searchHandler} showSearch={false} />
                 <HeroBanner searchHandler={this.searchHandler} />
 
-                {this.state.categories.length > 0 && (
+                {this.state.cuisineCategories.length > 0 && (
                     <CategoryBar
-                        categories={this.state.categories}
-                        activeCategory={this.state.activeCategory}
-                        onCategoryClick={this.onCategoryClick}
+                        categories={this.state.cuisineCategories}
+                        activeCategories={this.state.activeCategories}
+                        onCategoryClick={this.onCuisineClick}
+                        onClearFilters={this.onClearCuisineFilters}
                     />
                 )}
 
@@ -166,7 +169,6 @@ class Home extends Component {
     };
 
     onCategoryClick = (category) => {
-        this.setState({ activeCategory: category });
         if (category === null) {
             this.getRestaurants();
         } else {
@@ -190,6 +192,60 @@ class Home extends Component {
                     this.setState({ restaurants: [], loading: false });
                 });
         }
+    };
+
+    fetchCuisineCategories = () => {
+        const endpoint = Config.endpoints.find((e) => e.name === "Cuisine Categories");
+        if (!endpoint) return;
+        const url = Config.endpointPrefix + endpoint.uri;
+        fetch(url, { headers: { Accept: "application/json" } })
+            .then((r) => { if (!r.ok) throw r; return r.json(); })
+            .then((data) => {
+                this.setState({ cuisineCategories: data.categories || [] });
+            })
+            .catch((error) => {
+                console.log("error fetching cuisine categories", error);
+            });
+    };
+
+    onCuisineClick = (cuisine) => {
+        const current = [...this.state.activeCategories];
+        const idx = current.indexOf(cuisine.id);
+        if (idx === -1) {
+            current.push(cuisine.id);
+        } else {
+            current.splice(idx, 1);
+        }
+        this.setState({ activeCategories: current }, () => {
+            if (current.length === 0) {
+                this.getRestaurants();
+            } else {
+                this.fetchRestaurantsByCuisine(current);
+            }
+        });
+    };
+
+    onClearCuisineFilters = () => {
+        this.setState({ activeCategories: [] });
+        this.getRestaurants();
+    };
+
+    fetchRestaurantsByCuisine = (cuisineIds) => {
+        const headers = { Accept: "application/json" };
+        const url = this.props.baseUrl + "restaurant?cuisine=" + cuisineIds.join(",");
+        this.setState({ loading: true });
+        fetch(url, { method: "GET", headers })
+            .then((r) => { if (!r.ok) throw r; return r.json(); })
+            .then((data) => {
+                this.setState({
+                    restaurants: data.restaurants || [],
+                    loading: false,
+                }, () => this.fetchAllHours());
+            })
+            .catch((error) => {
+                console.log("error fetching by cuisine", error);
+                this.setState({ restaurants: [], loading: false });
+            });
     };
 
     isLoggedIn = () => sessionStorage.getItem("access-token") != null;
@@ -267,7 +323,7 @@ class Home extends Component {
         const headers = { Accept: "application/json" };
         let url =
             this.props.baseUrl + "restaurant/name/" + event.target.value;
-        this.setState({ loading: true, activeCategory: null });
+        this.setState({ loading: true, activeCategories: [] });
         if (event.target.value === "") {
             this.getRestaurants();
         } else {

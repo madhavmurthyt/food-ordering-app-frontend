@@ -2,7 +2,10 @@ import React from "react";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 
-export default function CategoryBar({ categories, activeCategory, onCategoryClick }) {
+export default function CategoryBar({ categories, activeCategories, onCategoryClick, onClearFilters }) {
+    const selectedIds = activeCategories || [];
+    const hasSelection = selectedIds.length > 0;
+
     return (
         <Box
             sx={{
@@ -13,44 +16,55 @@ export default function CategoryBar({ categories, activeCategory, onCategoryClic
                 px: { xs: 2, md: 4 },
                 "&::-webkit-scrollbar": { display: "none" },
                 scrollbarWidth: "none",
+                alignItems: "center",
             }}
         >
             <Chip
                 label="All"
-                onClick={() => onCategoryClick(null)}
-                variant={activeCategory === null ? "filled" : "outlined"}
-                color={activeCategory === null ? "primary" : "default"}
+                onClick={onClearFilters}
+                variant={!hasSelection ? "filled" : "outlined"}
+                color={!hasSelection ? "primary" : "default"}
                 sx={{
                     fontWeight: 600,
                     fontSize: "0.85rem",
                     px: 1,
                     cursor: "pointer",
+                    flexShrink: 0,
                 }}
             />
-            {categories.map((cat) => (
+            {categories.map((cat) => {
+                const isSelected = selectedIds.includes(cat.id);
+                return (
+                    <Chip
+                        key={cat.id}
+                        label={cat.category_name || cat.name}
+                        onClick={() => onCategoryClick(cat)}
+                        variant={isSelected ? "filled" : "outlined"}
+                        color={isSelected ? "primary" : "default"}
+                        sx={{
+                            fontWeight: 500,
+                            fontSize: "0.85rem",
+                            px: 1,
+                            cursor: "pointer",
+                            flexShrink: 0,
+                        }}
+                    />
+                );
+            })}
+            {hasSelection && (
                 <Chip
-                    key={cat.id}
-                    label={cat.category_name}
-                    onClick={() => onCategoryClick(cat)}
-                    variant={
-                        activeCategory && activeCategory.id === cat.id
-                            ? "filled"
-                            : "outlined"
-                    }
-                    color={
-                        activeCategory && activeCategory.id === cat.id
-                            ? "primary"
-                            : "default"
-                    }
+                    label="Clear"
+                    onClick={onClearFilters}
+                    variant="outlined"
+                    size="small"
+                    onDelete={onClearFilters}
                     sx={{
                         fontWeight: 500,
-                        fontSize: "0.85rem",
-                        px: 1,
-                        cursor: "pointer",
+                        fontSize: "0.8rem",
                         flexShrink: 0,
                     }}
                 />
-            ))}
+            )}
         </Box>
     );
 }
